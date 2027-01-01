@@ -8,6 +8,7 @@ import java.net.InetAddress;
 import java.net.SocketTimeoutException;
 import java.io.IOException;
 import java.util.Arrays;
+import java.util.Locale;
 
 public class DnsServer {
 
@@ -19,6 +20,14 @@ public class DnsServer {
             VpnService vpn) throws IOException {
 
         if (consulta == null || consulta.length < 17) {
+            return null;
+        }
+
+        // Aceitar apenas consultas DNS
+        int flags = ((consulta[2] & 255) << 8)
+                | (consulta[3] & 255);
+
+        if ((flags & 0x8000) != 0) {
             return null;
         }
 
@@ -42,14 +51,14 @@ public class DnsServer {
 
         while (posicao < dados.length) {
 
-            int tamanho = dados[posicao++] & 0xFF;
+            int tamanho = dados[posicao++] & 255;
 
             if (tamanho == 0) {
                 break;
             }
 
             if (tamanho > 63 ||
-                posicao + tamanho > dados.length) {
+                    posicao + tamanho > dados.length) {
                 return null;
             }
 
@@ -58,12 +67,23 @@ public class DnsServer {
             }
 
             for (int i = 0; i < tamanho; i++) {
-                nome.append((char) dados[posicao++]);
+                int caractere = dados[posicao++] & 255;
+
+                if (caractere > 127) {
+                    return null;
+                }
+
+                nome.append((char) caractere);
             }
         }
 
+        if (posicao >= dados.length) {
+            return null;
+        }
+
         return nome.length() == 0
-                ? null : nome.toString().toLowerCase();
+                ? null
+                : nome.toString().toLowerCase(Locale.ROOT);
     }
 
     private static byte[] respostaBloqueada(byte[] consulta) {
@@ -95,7 +115,9 @@ public class DnsServer {
         try (DatagramSocket socket = new DatagramSocket()) {
 
             if (!vpn.protect(socket)) {
-                throw new IOException("Não foi possível proteger DNS");
+                throw new IOException(
+                        "Não foi possível proteger a conexão DNS"
+                );
             }
 
             socket.setSoTimeout(5000);
@@ -117,6 +139,11 @@ public class DnsServer {
                     new DatagramPacket(buffer, buffer.length);
 
             socket.receive(recebimento);
+
+            if (!recebimento.getAddress().equals(servidor)
+                    || recebimento.getPort() != PORTA) {
+                throw new IOException("Resposta DNS inválida");
+            }
 
             return Arrays.copyOf(
                     recebimento.getData(),
