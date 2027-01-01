@@ -2,24 +2,28 @@ package com.adblock.mobile;
 
 import java.util.Set;
 import java.util.HashSet;
+import java.util.Arrays;
 
 public class DnsBlocker {
 
-    private static final Set<String> BLOCKED = new HashSet<>();
+    private static final Set<String> BLOCKED =
+            new HashSet<>(Arrays.asList(
 
-    static {
-        BLOCKED.add("doubleclick.net");
-        BLOCKED.add("googlesyndication.com");
-        BLOCKED.add("googleadservices.com");
-        BLOCKED.add("adnxs.com");
-        BLOCKED.add("adsrvr.org");
-        BLOCKED.add("adform.net");
-        BLOCKED.add("taboola.com");
-        BLOCKED.add("outbrain.com");
-        BLOCKED.add("applovin.com");
-        BLOCKED.add("vungle.com");
-        BLOCKED.add("ironsrc.com");
-    }
+        "doubleclick.net",
+        "googlesyndication.com",
+        "googleadservices.com",
+        "adservice.google.com",
+        "adnxs.com",
+        "adsrvr.org",
+        "adform.net",
+        "taboola.com",
+        "outbrain.com",
+        "unityads.unity3d.com",
+        "applovin.com",
+        "vungle.com",
+        "ironsrc.com"
+
+    ));
 
     public static boolean bloquear(String dominio) {
 
