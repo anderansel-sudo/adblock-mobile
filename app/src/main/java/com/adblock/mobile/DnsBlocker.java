@@ -30,8 +30,10 @@ public class DnsBlocker {
         dominio = dominio.toLowerCase().trim();
 
         for (String site : BLOCKED) {
+
             if (dominio.equals(site) ||
                 dominio.endsWith("." + site)) {
+
                 return true;
             }
         }
