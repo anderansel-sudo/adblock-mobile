@@ -12,6 +12,8 @@ public class MainActivity extends Activity {
 
     private static final int VPN_REQUEST = 100;
 
+    private TextView status;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -25,8 +27,12 @@ public class MainActivity extends Activity {
         titulo.setTextSize(26);
 
         TextView descricao = new TextView(this);
-        descricao.setText("Proteção contra anúncios");
+        descricao.setText("Bloqueador de anúncios e rastreadores");
         descricao.setTextSize(18);
+
+        status = new TextView(this);
+        status.setText("Proteção desativada");
+        status.setTextSize(16);
 
         Button ativar = new Button(this);
         ativar.setText("ATIVAR PROTEÇÃO");
@@ -47,10 +53,12 @@ public class MainActivity extends Activity {
 
         desativar.setOnClickListener(v -> {
             stopService(new Intent(this, BlockVpnService.class));
+            status.setText("Proteção desativada");
         });
 
         layout.addView(titulo);
         layout.addView(descricao);
+        layout.addView(status);
         layout.addView(ativar);
         layout.addView(desativar);
 
@@ -65,8 +73,12 @@ public class MainActivity extends Activity {
 
         super.onActivityResult(requestCode, resultCode, data);
 
-        if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
-            iniciarVpn();
+        if (requestCode == VPN_REQUEST) {
+            if (resultCode == RESULT_OK) {
+                iniciarVpn();
+            } else {
+                status.setText("Autorização não concedida");
+            }
         }
     }
 
@@ -75,5 +87,7 @@ public class MainActivity extends Activity {
         Intent intent = new Intent(this, BlockVpnService.class);
 
         startService(intent);
+
+        status.setText("Solicitação de proteção enviada");
     }
 }
