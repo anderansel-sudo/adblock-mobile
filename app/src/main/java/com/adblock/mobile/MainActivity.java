@@ -31,7 +31,11 @@ public class MainActivity extends Activity {
         Button ativar = new Button(this);
         ativar.setText("ATIVAR PROTEÇÃO");
 
+        Button desativar = new Button(this);
+        desativar.setText("DESATIVAR PROTEÇÃO");
+
         ativar.setOnClickListener(v -> {
+
             Intent intent = VpnService.prepare(this);
 
             if (intent != null) {
@@ -41,15 +45,24 @@ public class MainActivity extends Activity {
             }
         });
 
+        desativar.setOnClickListener(v -> {
+            stopService(new Intent(this, BlockVpnService.class));
+        });
+
         layout.addView(titulo);
         layout.addView(descricao);
         layout.addView(ativar);
+        layout.addView(desativar);
 
         setContentView(layout);
     }
 
     @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    protected void onActivityResult(
+            int requestCode,
+            int resultCode,
+            Intent data) {
+
         super.onActivityResult(requestCode, resultCode, data);
 
         if (requestCode == VPN_REQUEST && resultCode == RESULT_OK) {
@@ -58,7 +71,9 @@ public class MainActivity extends Activity {
     }
 
     private void iniciarVpn() {
+
         Intent intent = new Intent(this, BlockVpnService.class);
+
         startService(intent);
     }
 }
