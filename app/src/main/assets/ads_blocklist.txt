@@ -11,3 +11,10 @@ unityads.unity3d.com
 applovin.com
 vungle.com
 ironsrc.com
+app-measurement.com
+adjust.com
+appsflyer.com
+branch.io
+scorecardresearch.com
+criteo.com
+moatads.com
