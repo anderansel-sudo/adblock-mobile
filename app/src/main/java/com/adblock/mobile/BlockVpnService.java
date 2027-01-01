@@ -18,6 +18,9 @@ public class BlockVpnService extends VpnService {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
 
+        // Carregar automaticamente a lista de anúncios e rastreadores
+        DnsBlocker.carregar(this);
+
         if (running) {
             return START_NOT_STICKY;
         }
@@ -152,13 +155,11 @@ public class BlockVpnService extends VpnService {
 
         System.arraycopy(original, 0, resposta, 0, ipHeader);
 
-        // Trocar endereços IP
         for (int i = 0; i < 4; i++) {
             resposta[12 + i] = original[16 + i];
             resposta[16 + i] = original[12 + i];
         }
 
-        // Trocar portas UDP
         resposta[ipHeader] = original[ipHeader + 2];
         resposta[ipHeader + 1] = original[ipHeader + 3];
 
@@ -177,11 +178,9 @@ public class BlockVpnService extends VpnService {
                 dns.length
         );
 
-        // Tamanho total do pacote IP
         resposta[2] = (byte) (tamanhoIp >> 8);
         resposta[3] = (byte) tamanhoIp;
 
-        // Recalcular checksum IP
         resposta[10] = 0;
         resposta[11] = 0;
 
