@@ -23,7 +23,6 @@ public class DnsServer {
             return null;
         }
 
-        // Aceitar apenas consultas DNS
         int flags = ((consulta[2] & 255) << 8)
                 | (consulta[3] & 255);
 
@@ -77,7 +76,7 @@ public class DnsServer {
             }
         }
 
-        if (posicao >= dados.length) {
+        if (posicao + 4 > dados.length) {
             return null;
         }
 
@@ -98,12 +97,7 @@ public class DnsServer {
         resposta[2] = (byte) (flags >> 8);
         resposta[3] = (byte) flags;
 
-        resposta[6] = 0;
-        resposta[7] = 0;
-        resposta[8] = 0;
-        resposta[9] = 0;
-        resposta[10] = 0;
-        resposta[11] = 0;
+        Arrays.fill(resposta, 6, 12, (byte) 0);
 
         return resposta;
     }
@@ -115,9 +109,7 @@ public class DnsServer {
         try (DatagramSocket socket = new DatagramSocket()) {
 
             if (!vpn.protect(socket)) {
-                throw new IOException(
-                        "Não foi possível proteger a conexão DNS"
-                );
+                throw new IOException("Falha ao proteger DNS");
             }
 
             socket.setSoTimeout(5000);
@@ -141,14 +133,22 @@ public class DnsServer {
             socket.receive(recebimento);
 
             if (!recebimento.getAddress().equals(servidor)
-                    || recebimento.getPort() != PORTA) {
+                    || recebimento.getPort() != PORTA
+                    || recebimento.getLength() < 12) {
                 throw new IOException("Resposta DNS inválida");
             }
 
-            return Arrays.copyOf(
+            byte[] resposta = Arrays.copyOf(
                     recebimento.getData(),
                     recebimento.getLength()
             );
+
+            if (resposta[0] != consulta[0]
+                    || resposta[1] != consulta[1]) {
+                throw new IOException("Identificador DNS diferente");
+            }
+
+            return resposta;
 
         } catch (SocketTimeoutException e) {
             return null;
