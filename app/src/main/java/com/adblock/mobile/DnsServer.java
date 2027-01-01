@@ -1,5 +1,7 @@
 package com.adblock.mobile;
 
+import android.net.VpnService;
+
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.InetAddress;
@@ -12,8 +14,9 @@ public class DnsServer {
     private static final String DNS = "1.1.1.1";
     private static final int PORTA = 53;
 
-    public static byte[] processar(byte[] consulta)
-            throws IOException {
+    public static byte[] processar(
+            byte[] consulta,
+            VpnService vpn) throws IOException {
 
         if (consulta == null || consulta.length < 17) {
             return null;
@@ -29,7 +32,7 @@ public class DnsServer {
             return respostaBloqueada(consulta);
         }
 
-        return encaminhar(consulta);
+        return encaminhar(consulta, vpn);
     }
 
     private static String extrairNome(byte[] dados) {
@@ -67,8 +70,8 @@ public class DnsServer {
 
         byte[] resposta = Arrays.copyOf(consulta, consulta.length);
 
-        int flags = ((consulta[2] & 0xFF) << 8)
-                | (consulta[3] & 0xFF);
+        int flags = ((consulta[2] & 255) << 8)
+                | (consulta[3] & 255);
 
         flags = (flags & 0x0100) | 0x8083;
 
@@ -77,22 +80,25 @@ public class DnsServer {
 
         resposta[6] = 0;
         resposta[7] = 0;
-
         resposta[8] = 0;
         resposta[9] = 0;
-
         resposta[10] = 0;
         resposta[11] = 0;
 
         return resposta;
     }
 
-    private static byte[] encaminhar(byte[] consulta)
-            throws IOException {
+    private static byte[] encaminhar(
+            byte[] consulta,
+            VpnService vpn) throws IOException {
 
         try (DatagramSocket socket = new DatagramSocket()) {
 
-            socket.setSoTimeout(3000);
+            if (!vpn.protect(socket)) {
+                throw new IOException("Não foi possível proteger DNS");
+            }
+
+            socket.setSoTimeout(5000);
 
             InetAddress servidor = InetAddress.getByName(DNS);
 
